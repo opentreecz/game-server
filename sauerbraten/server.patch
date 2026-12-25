@@ -1,0 +1,32 @@
+--- a/fpsgame/server.cpp
++++ b/fpsgame/server.cpp
+@@ -779,5 +779,9 @@
++    VAR(timelimit, 1, 15, 99);
++    void rotatemap(bool next);
++
+     void serverinit()
+     {
+         smapname[0] = '\0';
+         resetitems();
++        rotatemap(false);
+     }
+@@ -2042,5 +2046,5 @@
+         gamemode = mode;
+         gamemillis = 0;
+-        gamelimit = 10*60000;
++        gamelimit = timelimit*60000;
+         interm = 0;
+         nextexceeded = 0;
+@@ -2107,3 +2111,12 @@
++        // Choose among compatible entries, skipping separators and the last map.
++        vector<int> choices;
++        loopv(maprotations)
++        {
++            const maprotation &candidate = maprotations[i];
++            if(candidate.hasmode(gamemode) && strcmp(candidate.map, smapname))
++                choices.add(i);
++        }
++        if(choices.length()) curmaprotation = choices[rnd(choices.length())];
+         maprotation &rot = maprotations[curmaprotation];
+         changemap(rot.map, rot.findmode(gamemode));
+     }

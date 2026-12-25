@@ -1,0 +1,13 @@
+services:
+  alienarena:
+    build: .
+    init: true
+    ports:
+      - "${HOST_PORT:-27910}:27910/udp"
+    environment:
+      SERVER_NAME: "${SERVER_NAME:-Alien Arena}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-16}"
+      TIME_LIMIT: "${TIME_LIMIT:-15}"
+      MAPS: "${MAPS:-}"
+      PUBLIC: "${PUBLIC:-0}"
+    restart: unless-stopped

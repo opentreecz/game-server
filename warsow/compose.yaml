@@ -1,0 +1,15 @@
+services:
+  warsow:
+    build: .
+    init: true
+    platform: linux/amd64
+    ports:
+      - "${HOST_PORT:-44400}:44400/udp"
+    environment:
+      SERVER_NAME: "${SERVER_NAME:-Warsow}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-16}"
+      BOTS: "${BOTS:-0}"
+      TIME_LIMIT: "${TIME_LIMIT:-15}"
+      MAPS: "${MAPS:-}"
+      PUBLIC: "${PUBLIC:-0}"
+    restart: unless-stopped

@@ -1,0 +1,13 @@
+services:
+  sauerbraten:
+    build: .
+    init: true
+    ports:
+      - "${HOST_PORTS:-28785-28786}:28785-28786/udp"
+    environment:
+      SERVER_NAME: "${SERVER_NAME:-Sauerbraten}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-16}"
+      TIME_LIMIT: "${TIME_LIMIT:-15}"
+      MAPS: "${MAPS:-}"
+      PUBLIC: "${PUBLIC:-0}"
+    restart: unless-stopped

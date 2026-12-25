@@ -1,0 +1,16 @@
+services:
+  xonotic:
+    build: .
+    init: true
+    platform: linux/amd64
+    ports:
+      - "${HOST_PORT:-26000}:26000/udp"
+    environment:
+      SERVER_NAME: "${SERVER_NAME:-Xonotic}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-16}"
+      MIN_PLAYERS: "${MIN_PLAYERS:-0}"
+      TIME_LIMIT: "${TIME_LIMIT:-15}"
+      GAME_MODE: "${GAME_MODE:-dm}"
+      MAPS: "${MAPS:-}"
+      PUBLIC: "${PUBLIC:-0}"
+    restart: unless-stopped
