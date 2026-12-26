@@ -96,7 +96,17 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Stage tested image
         if: github.event_name != 'pull_request'
-        run: docker push "$IMAGE"
+        shell: bash
+        run: |
+          # Push just the tested platform, so a separate attestation cannot
+          # be the only manifest uploaded on the first push to a new package.
+          for delay in 5 15 30; do
+            if docker push --platform linux/amd64 "$IMAGE"; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          docker push --platform linux/amd64 "$IMAGE"
 
   release:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

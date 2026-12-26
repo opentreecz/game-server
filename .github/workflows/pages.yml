@@ -18,8 +18,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      enabled: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,21 +32,10 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
-      - name: Check Pages availability
-        if: github.ref == 'refs/heads/main'
-        id: pages
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
-          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
-          if [[ $enabled != true ]]; then
-            echo "::warning::Select GitHub Actions in Settings → Pages, then run Documentation again."
-          fi
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.enabled == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: github-pages
     permissions:
