@@ -11,6 +11,8 @@ services:
       MIN_PLAYERS: "${MIN_PLAYERS:-0}"
       TIME_LIMIT: "${TIME_LIMIT:-15}"
       GAME_MODE: "${GAME_MODE:-dm}"
+      GAME_MODES: "${GAME_MODES:-}"
       MAPS: "${MAPS:-}"
+      MAP_SHUFFLE: "${MAP_SHUFFLE:-1}"
       PUBLIC: "${PUBLIC:-0}"
     restart: unless-stopped

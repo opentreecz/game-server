@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directories:
+      - /alienarena
+      - /assaultcube
+      - /openarena
+      - /redeclipse
+      - /sauerbraten
+      - /warsow
+      - /xonotic
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      documentation:
+        patterns: ['*']

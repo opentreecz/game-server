@@ -1,0 +1,42 @@
+site_name: OpenTree Game Servers
+site_description: Run and configure seven dedicated multiplayer game servers with Docker.
+site_url: https://opentreecz.github.io/game-server/
+repo_url: https://github.com/opentreecz/game-server
+repo_name: opentreecz/game-server
+theme:
+  name: material
+  icon:
+    logo: material/gamepad-variant
+  font: false
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+  palette:
+    - scheme: default
+      primary: teal
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - scheme: slate
+      primary: teal
+      accent: orange
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - Quick start: index.md
+  - Configuration: configuration.md
+  - Game servers:
+      - Xonotic: xonotic.md
+      - OpenArena: openarena.md
+      - AssaultCube: assaultcube.md
+      - Sauerbraten: sauerbraten.md
+      - Warsow: warsow.md
+      - Red Eclipse: redeclipse.md
+      - Alien Arena: alienarena.md
+  - Builds and releases: releases.md

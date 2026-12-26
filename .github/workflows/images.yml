@@ -1,0 +1,124 @@
+name: Game server images
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serialize version selection and promotion across scheduled and pushed builds.
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  prepare:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      games: ${{ steps.plan.outputs.games }}
+      version: ${{ steps.plan.outputs.version }}
+      xonotic: ${{ steps.plan.outputs.xonotic }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate configurations and resolve versions
+        id: plan
+        shell: bash
+        run: |
+          games=(alienarena assaultcube openarena redeclipse sauerbraten warsow xonotic)
+          for game in "${games[@]}"; do
+            docker compose -f "$game/compose.yaml" config --quiet
+          done
+          shellcheck ./*/*.sh .github/scripts/*.sh
+          echo "games=$(jq -cn '$ARGS.positional' --args "${games[@]}")" >> "$GITHUB_OUTPUT"
+
+          last=$(git tag --sort=v:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | tail -1)
+          version=v1.0.0
+          if [[ -n $last ]]; then
+            version="${last%.*}.$((10#${last##*.} + 1))"
+          fi
+          stable=$(curl -fsSL --retry 3 https://xonotic.org/download/ | bash xonotic/latest-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "xonotic=$stable" >> "$GITHUB_OUTPUT"
+          echo "Building $version with Xonotic $stable"
+
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(needs.prepare.outputs.games) }}
+    env:
+      GAME: ${{ matrix.game }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      XONOTIC_VERSION: ${{ needs.prepare.outputs.xonotic }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and check the server
+        shell: bash
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/$GAME:build-$GITHUB_RUN_ID"
+          args=()
+          if [[ $GAME == xonotic ]]; then
+            args+=(--build-arg XONOTIC_VERSION --label "org.xonotic.version=$XONOTIC_VERSION")
+          fi
+          docker build --pull --no-cache --platform linux/amd64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            "${args[@]}" -t "$image" "$GAME"
+          if [[ $GAME == xonotic ]]; then
+            test "$(docker run --rm --entrypoint cat "$image" /opt/xonotic/VERSION)" = "$XONOTIC_VERSION"
+          fi
+          bash .github/scripts/smoke-test.sh "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Sign in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stage tested image
+        if: github.event_name != 'pull_request'
+        run: docker push "$IMAGE"
+
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Promote all images and create the Git tag and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GAMES: ${{ join(fromJSON(needs.prepare.outputs.games), ' ') }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          XONOTIC_VERSION: ${{ needs.prepare.outputs.xonotic }}
+        run: bash .github/scripts/release.sh
